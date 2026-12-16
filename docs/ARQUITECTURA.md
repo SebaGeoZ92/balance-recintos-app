@@ -90,11 +90,8 @@ Por cada recinto, en modo electoral (`src/services/dataProcessing.js`):
 
 ```
 ov          = overrides[id]            // edición online (ficha o manual)
-capMesas    = ov.capacidad_real ?? valor_del_archivo
-// El override humano SIEMPRE es en mesas; el archivo respeta el toggle:
-mesasFisicas = ov.capacidad_real != null
-                 ? ov.capacidad_real
-                 : (isTables ? capMesas : floor(capMesas / 400))   // (*)
+// La capacidad es SIEMPRE en mesas (modelo nativo), venga del override o del archivo:
+mesasFisicas = ov.capacidad_real ?? valor_del_archivo
 capElectores = mesasFisicas × electores_por_mesa
 
 conteoBase  = ov.conteo ?? valor_del_archivo
@@ -107,10 +104,9 @@ estado      = balance > 0 ? holgura : balance === 0 ? limite : sobrecupo
 if (ov.resuelto) estado = resuelto     // solución propuesta → morado
 ```
 
-> **(*) Deuda técnica conocida:** el `/400` es un supuesto histórico (400
-> electores/mesa) para convertir un valor de archivo *en electores* a mesas.
-> Es frágil. En una reconstrucción, **modelar la capacidad siempre en mesas**
-> y eliminar el toggle `isTables` y el `/400`.
+> **Modelo nativo en mesas (v1.6.0):** se eliminó el `÷400` y el toggle
+> `isTables`. La variable de capacidad debe ser una columna **en mesas**
+> (p. ej. `Capacidad_real` / `MRS`); la Fase 2 la auto-sugiere.
 
 ---
 
@@ -166,27 +162,27 @@ br_propuestas(id, nombre, comuna, sector, lat, lon, capacidad_mesas,
 
 ## 8. Decisiones y lecciones aprendidas
 
-- **Capacidad = mesas**, siempre que la ingrese un humano (bug corregido: antes
-  un valor de ficha en mesas se interpretaba como electores).
+- **Capacidad = mesas de punta a punta (v1.6.0):** se eliminó el `÷400` y el
+  toggle. Antes convivían dos mundos (archivo en electores vs. ficha en mesas),
+  fuente de bugs. Ahora el modelo es uniforme.
 - **Degradación elegante:** si Supabase no responde, la app sigue en modo local.
 - **Cruce tolerante a ceros** (`02596` = `2596`): las planillas pierden el cero.
 - **Claves públicas embebidas:** aceptable para Supabase (RLS), pero mover a env
   en una reconstrucción.
-- **Sin tests automatizados** hoy: la validación fue build + pruebas headless.
+- **Tests (v1.6.0):** suite Vitest del motor y utilidades (`npm test`).
 
 ---
 
 ## 9. Pendientes / roadmap
 
-- 🟡 **v1.5.0** (propuestas + what-if): PR pendiente de merge.
+- ✅ v1.5.0 (propuestas + what-if) y v1.6.0 (motor en mesas + tests): en producción.
 - ⬜ **v1.4b:** importar observaciones escritas del jefe desde el "Resumen LV".
 - ⬜ Resumen numérico del what-if (cuántos recintos salen del déficit).
-- ⬜ Login/permisos y endurecer RLS.
-- ⬜ Tests (motor de cálculo es el candidato #1).
+- ⬜ Login/permisos y endurecer RLS; claves de Supabase a variables de entorno.
 
 ### Si se reconstruye desde cero — recomendaciones
 1. Mantener el **store reactivo** y el mapa imperativo (funcionan bien).
-2. Modelar **capacidad en mesas** de punta a punta; eliminar `isTables`/`/400`.
+2. Capacidad **en mesas** de punta a punta (ya aplicado en v1.6.0).
 3. Claves en variables de entorno; considerar login desde el inicio.
-4. Tests del motor de cálculo antes de la UI.
+4. Tests del motor de cálculo antes de la UI (ya hay suite Vitest).
 5. Conservar el **modelo de datos** de la sección 5 casi igual.

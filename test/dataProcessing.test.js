@@ -20,9 +20,9 @@ const calcBase = {
 };
 
 describe('runCalculation — motor electoral', () => {
-  it('capacidad del archivo en electores: ÷400 → mesas → balance', () => {
-    // neto 2000 electores → floor(2000/400)=5 mesas → 5*250=1250 − 1667 = -417
-    const feats = [feat({ cod: '02662', neto: 2000, conteo: 1667 })];
+  it('capacidad nativa en mesas: mesas × electores/mesa − demanda', () => {
+    // 5 mesas × 250 = 1250 − 1667 = -417 (sin ÷400 ni toggle)
+    const feats = [feat({ cod: '02662', neto: 5, conteo: 1667 })];
     const { results, totals } = runCalculation(feats, 'cod', calcBase);
     expect(results['02662'].mesasFisicas).toBe(5);
     expect(results['02662'].value).toBe(-417);
@@ -30,9 +30,9 @@ describe('runCalculation — motor electoral', () => {
     expect(totals.sobrecupo).toBe(1);
   });
 
-  it('override de capacidad (ficha/manual) es SIEMPRE en mesas, sin ÷400', () => {
+  it('override de capacidad (ficha/manual) también es mesas y gana al archivo', () => {
     // override 6 mesas → 6*250=1500 − 1667 = -167
-    const feats = [feat({ cod: '02662', neto: 2000, conteo: 1667 })];
+    const feats = [feat({ cod: '02662', neto: 999, conteo: 1667 })];
     const { results } = runCalculation(feats, 'cod', calcBase, {
       '02662': { capacidad_real: 6 },
     });
@@ -41,17 +41,9 @@ describe('runCalculation — motor electoral', () => {
     expect(results['02662'].overridden).toBe(true);
   });
 
-  it('toggle "Mesas": el valor del archivo se toma como mesas directas', () => {
-    const feats = [feat({ cod: 'A', capm: 6, conteo: 1667 })];
-    const calc = { ...calcBase, varCapacidad: 'capm', isTables: true };
-    const { results } = runCalculation(feats, 'cod', calc);
-    expect(results['A'].mesasFisicas).toBe(6);
-    expect(results['A'].value).toBe(-167);
-  });
-
   it('what-if: una propuesta aprobada traslada demanda y mejora el balance', () => {
-    // relief 2 mesas → conteo 1667 - 2*250 = 1167 → 1250 - 1167 = +83 holgura
-    const feats = [feat({ cod: '02662', neto: 2000, conteo: 1667 })];
+    // 5 mesas × 250 = 1250; relief 2 mesas → conteo 1667 - 500 = 1167 → +83 holgura
+    const feats = [feat({ cod: '02662', neto: 5, conteo: 1667 })];
     const { results } = runCalculation(feats, 'cod', calcBase, {}, { '02662': 2 });
     expect(results['02662'].conteo).toBe(1167);
     expect(results['02662'].value).toBe(83);
@@ -97,8 +89,8 @@ describe('runCalculation — motor electoral', () => {
 describe('aggregateSubset — KPIs de un subconjunto', () => {
   it('suma solo los ids indicados', () => {
     const feats = [
-      feat({ cod: 'A', neto: 4000, conteo: 100 }), // holgura
-      feat({ cod: 'B', neto: 400, conteo: 5000 }), // sobrecupo
+      feat({ cod: 'A', neto: 40, conteo: 100 }), // 40 mesas → holgura
+      feat({ cod: 'B', neto: 1, conteo: 5000 }), // 1 mesa → sobrecupo
     ];
     const { results } = runCalculation(feats, 'cod', calcBase);
     const agg = aggregateSubset(results, ['A']);

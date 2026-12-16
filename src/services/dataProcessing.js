@@ -175,7 +175,7 @@ export function detectNumericFields(features) {
  *        fuerza el color/estado "Con solución propuesta".
  */
 export function runCalculation(features, keyColumn, calc, overrides = {}, relief = {}) {
-  const { mode, varCapacidad, isTables, varConteo, electorsPerTable } = calc;
+  const { mode, varCapacidad, varConteo, electorsPerTable } = calc;
   const results = {};
   const agg = {
     count: 0, sumCapacidad: 0, sumConteo: 0, sumBalance: 0,
@@ -187,21 +187,21 @@ export function runCalculation(features, keyColumn, calc, overrides = {}, relief
     if (id === null) continue;
 
     const ov = overrides?.[id] || null;
-    // La capacidad ingresada por un humano (ficha comunal o edición manual) es
-    // SIEMPRE en mesas: fija directamente las mesas físicas, sin ÷400 ni toggle.
-    const capOverrideMesas = ov && ov.capacidad_real != null ? toNumber(ov.capacidad_real) : null;
+    // La capacidad (del override humano o del archivo) está SIEMPRE en mesas:
+    // es el modelo nativo. electores = mesas × electores_por_mesa.
+    const capMesas =
+      ov && ov.capacidad_real != null
+        ? toNumber(ov.capacidad_real)
+        : toNumber(f.properties?.[varCapacidad]);
 
-    // Valor base del archivo (solo se usa si no hay override humano).
-    const rawCap = capOverrideMesas !== null ? capOverrideMesas : toNumber(f.properties?.[varCapacidad]);
-
-    if (rawCap === null) {
+    if (capMesas === null) {
       results[id] = { value: null, status: 'sinDato', mesasRestantes: null, overridden: !!ov };
       agg.sinDato++;
       continue;
     }
 
     if (mode === 'symbology') {
-      results[id] = { value: rawCap, status: 'neutral', rawCap, overridden: !!ov };
+      results[id] = { value: capMesas, status: 'neutral', rawCap: capMesas, overridden: !!ov };
       agg.count++;
       agg.neutral++;
       continue;
@@ -221,9 +221,8 @@ export function runCalculation(features, keyColumn, calc, overrides = {}, relief
     const reliefMesas = toNumber(relief?.[id]) || 0;
     const conteo = reliefMesas > 0 ? Math.max(0, conteoBase - reliefMesas * electorsPerTable) : conteoBase;
 
-    // Mesas físicas: el override es mesas directas; el archivo respeta el toggle.
-    const mesasFisicas =
-      capOverrideMesas !== null ? capOverrideMesas : (isTables ? rawCap : Math.floor(rawCap / 400));
+    // La capacidad ya está en mesas (modelo nativo, sin ÷400 ni toggle).
+    const mesasFisicas = capMesas;
     const capacidadSimuladaElectores = mesasFisicas * electorsPerTable;
     const balanceElectores = capacidadSimuladaElectores - conteo;
     const balanceMesas = balanceElectores / electorsPerTable;

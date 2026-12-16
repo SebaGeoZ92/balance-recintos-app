@@ -12,6 +12,7 @@ import {
   aggregateSubset,
   uniqueComunas,
   uniqueRecintos,
+  guessColumn,
 } from '../services/dataProcessing.js';
 import { fmt, escapeHtml, getComuna, getRecintoName, normalizeCode } from '../utils/helpers.js';
 import {
@@ -80,7 +81,18 @@ export function mountPhase2(container) {
     const st = getState();
     const numOpts = st.numericFields.map((f) => ({ value: f, label: f }));
 
-    if (!st.calc.mode) patchBranch('calc', { mode: 'electoral', electorsPerTable: 400, isTables: false });
+    // Defaults + auto-sugerencia de columnas (capacidad SIEMPRE en mesas).
+    const patch = {};
+    if (!st.calc.mode) patch.mode = 'electoral';
+    if (!st.calc.varCapacidad) {
+      const g = guessColumn(st.numericFields, ['capacidad_real', 'capacidad real', 'mrs', 'mesas', 'capacidad']);
+      if (g) patch.varCapacidad = g;
+    }
+    if (!st.calc.varConteo) {
+      const g = guessColumn(st.numericFields, ['conteo', 'electores', 'demanda', 'votantes']);
+      if (g) patch.varConteo = g;
+    }
+    if (Object.keys(patch).length) patchBranch('calc', patch);
 
     const modeSelect = createSelect({
       id: 'calc-mode', label: 'Modo de Análisis',
@@ -106,20 +118,13 @@ export function mountPhase2(container) {
     const mode = st.calc.mode;
 
     const varCap = createSelect({
-      id: 'calc-var-cap', label: mode === 'symbology' ? 'Variable a visualizar' : 'Capacidad Base (Neto / Real)',
+      id: 'calc-var-cap', label: mode === 'symbology' ? 'Variable a visualizar' : 'Capacidad del recinto (en mesas)',
       options: numOpts, value: st.calc.varCapacidad,
       onChange: (v) => patchBranch('calc', { varCapacidad: v || null }),
     });
     dynamicInputs.append(varCap.wrap);
 
     if (mode === 'electoral') {
-      const typeCap = createSelect({
-        id: 'calc-is-tables', label: '¿La capacidad está en...?',
-        options: [{ value: 'false', label: 'Electores' }, { value: 'true', label: 'Mesas' }],
-        value: String(st.calc.isTables || false),
-        onChange: (v) => patchBranch('calc', { isTables: v === 'true' }),
-      });
-
       const varConteo = createSelect({
         id: 'calc-var-conteo', label: 'Demanda (Conteo última elección)',
         options: numOpts, value: st.calc.varConteo,
@@ -135,7 +140,7 @@ export function mountPhase2(container) {
         patchBranch('calc', { electorsPerTable: parseFloat(e.target.value) || 400 });
       });
 
-      dynamicInputs.append(typeCap.wrap, varConteo.wrap, umbralWrap);
+      dynamicInputs.append(varConteo.wrap, umbralWrap);
     }
 
     const btn = createButton({ label: 'Ejecutar', variant: 'primary', onClick: calculate });

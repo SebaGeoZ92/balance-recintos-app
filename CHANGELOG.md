@@ -3,6 +3,14 @@
 Registro de versiones. El número visible aparece en el encabezado de la app
 (fuente única: `src/version.js`).
 
+## v1.6.0 (consolidación)
+- **Motor nativo en mesas:** se eliminó el `÷400` y el selector "¿La capacidad
+  está en Electores/Mesas?". La capacidad del recinto es **siempre en mesas**;
+  `electores = mesas × electores_por_mesa`. Coherente con fichas y edición manual.
+- Fase 2 auto-sugiere la columna de capacidad (en mesas) y la de demanda.
+- Documentación (`docs/ARQUITECTURA.md`, README) y **suite Vitest** (28 tests)
+  del motor y utilidades.
+
 ## v1.5.0
 - **Propuestas de nuevos recintos (v1.4c):** importa la Plantilla 2 y dibuja
   los candidatos como rombos en el mapa (coloreados por estado). Ficha editable

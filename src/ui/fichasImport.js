@@ -38,8 +38,7 @@ export function mountFichasImport(container) {
   const hint = el('p', 'hint');
   hint.innerHTML =
     'Carga la <b>Plantilla 1</b> (fichas). Se cruza por <b>cod_recinto</b> y el valor de ' +
-    '<b>CAPACIDAD_REAL_DEFINIDA_jefe</b> reemplaza la capacidad del recinto. ' +
-    'Calcula con la variable de capacidad <b>en mesas</b> para que sea coherente.';
+    '<b>CAPACIDAD_REAL_DEFINIDA_jefe</b> (en mesas) reemplaza la capacidad del recinto.';
 
   const fileInput = createFileInput({
     id: 'fichas-file',

@@ -34,10 +34,9 @@ const initialState = () => ({
   numericFields: [],
   calc: {
     mode: 'electoral', // electoral | symbology
-    varCapacidad: null,
+    varCapacidad: null, // columna de capacidad del recinto, SIEMPRE en mesas
     varConteo: null,
-    isTables: false,
-    electorsPerTable: 400,
+    electorsPerTable: 250,
     done: false,
   },
   
